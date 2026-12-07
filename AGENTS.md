@@ -16,3 +16,5 @@ All diagnostic outputs and shader mappings live in `Assets/Shader Helper/Editor/
 
 - **Never Force-Close Applications:** Never terminate, kill, or restart running user processes (Unity, Claude, IDEs, browsers) via scripts or commands.
 
+
+- **Never Write to User Desktop:** Always output generated builds, archives, or temporary files inside the project directory or its parent folder—never on the user's Desktop.

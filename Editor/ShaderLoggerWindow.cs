@@ -6,7 +6,7 @@ bool modOnly=false,hideNull=false,disKw=true,globKw=false,showTexPaths=true,auto
 SerializedObject so;SerializedProperty mp,rp;Vector2 sp;
 [MenuItem("Tools/Keegan's Shader Tools/Open Shader Tools")]public static void Open()=>GetWindow<ShaderLoggerWindow>("Keegan's Shader Tools");
 void OnEnable(){so=new(this);mp=so.FindProperty("mats");rp=so.FindProperty("roots");outDir=Path.Combine(Application.dataPath,"Shader Helper/Editor/ShaderLogs");RefreshProjectShaders();}
-int tab=0,convTarget=2;Shader customTargetSh;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,foldMcp=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
+int tab=0,convTarget=2,convInputMode=0,convSelIdx=0;Shader customTargetSh;GameObject convAvatar;[SerializeField]List<Material> convMats=new();Material convSrcMat,convDstMat;bool convAssistive=true,convStrugglesOnly=false;Dictionary<Material,Material> convDstMap=new();Vector2 convLeftScroll,convRightScroll;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,foldMcp=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
 void OnGUI(){
 so.Update();
 EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
@@ -341,7 +341,26 @@ EditorGUILayout.EndScrollView();
 void DrawConverterTab(){
 EditorGUILayout.BeginVertical("box");
 GUILayout.Label("Cross-Shader Material Converter",EditorStyles.boldLabel);
-EditorGUILayout.Space(2);
+convInputMode=GUILayout.Toolbar(convInputMode,new[]{"Target Avatar (All Mats)","Target Material List (+ / -)"});
+if(convInputMode==0){
+convAvatar=(GameObject)EditorGUILayout.ObjectField("Target Avatar",convAvatar,typeof(GameObject),true);
+}else{
+EditorGUILayout.PropertyField(so.FindProperty("convMats"),new GUIContent("Target Materials"),true);
+EditorGUILayout.BeginHorizontal();
+if(GUILayout.Button("+ Add Selected Mats",EditorStyles.miniButton))foreach(var o in Selection.objects)if(o is Material m&&!convMats.Contains(m))convMats.Add(m);
+if(GUILayout.Button("Clear List",EditorStyles.miniButton,GUILayout.Width(80))){convMats.Clear();convSrcMat=null;convDstMat=null;}
+EditorGUILayout.EndHorizontal();
+}
+var activeInputs=GetConverterInputs();
+if(activeInputs.Count>0){
+convSelIdx=Mathf.Clamp(convSelIdx,0,activeInputs.Count-1);
+string[] labels=activeInputs.Select(x=>{int w=convPlan.Count(p=>p.mat==x.name&&p.isWarn);return w>0?$"{x.name} ({w} RED)":x.name;}).ToArray();
+EditorGUI.BeginChangeCheck();
+convSelIdx=EditorGUILayout.Popup($"Inspect Material ({activeInputs.Count})",convSelIdx,labels);
+convSrcMat=activeInputs[convSelIdx];
+if(EditorGUI.EndChangeCheck()&&convDstMap.ContainsKey(convSrcMat))convDstMat=convDstMap[convSrcMat];
+}else convSrcMat=null;
+
 EditorGUI.BeginChangeCheck();
 convTarget=EditorGUILayout.Popup("Target Family",convTarget,new[]{"Poiyomi","lilToon","Hibiki"});
 if(EditorGUI.EndChangeCheck()||convOutDir=="Assets/Converted_Materials")convOutDir=$"Assets/Converted_{(convTarget==0?"Poiyomi":convTarget==1?"lilToon":"Hibiki")}";
@@ -354,47 +373,86 @@ if(GUILayout.Button("Create",GUILayout.Width(55))){string dir=string.IsNullOrWhi
 EditorGUILayout.EndHorizontal();
 
 EditorGUILayout.BeginHorizontal();
-convDebugMode=EditorGUILayout.ToggleLeft("Debug Mode (Audit First)",convDebugMode,GUILayout.Width(185));
-convBackup=EditorGUILayout.ToggleLeft("Save Copy (Keep Originals Safe)",convBackup);
+convAssistive=EditorGUILayout.ToggleLeft("Assistive Mode (Side-by-Side)",convAssistive,GUILayout.Width(205));
+convDebugMode=EditorGUILayout.ToggleLeft("Debug Audit",convDebugMode,GUILayout.Width(95));
+convBackup=EditorGUILayout.ToggleLeft("Save Copy",convBackup,GUILayout.Width(85));convStrugglesOnly=EditorGUILayout.ToggleLeft("Struggles Only",convStrugglesOnly);
 EditorGUILayout.EndHorizontal();
 
-EditorGUILayout.Space(4);
+EditorGUILayout.Space(3);
 EditorGUILayout.BeginHorizontal();
 GUI.backgroundColor=new Color(0.35f,0.72f,0.95f);
-if(GUILayout.Button("1. Run Pre-Conversion Audit",GUILayout.Height(28)))RunConversionAudit();
+if(GUILayout.Button("1. Run Pre-Conversion Audit",GUILayout.Height(26)))RunConversionAudit();
 GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
 GUI.enabled=!convDebugMode||convAudited;
-if(GUILayout.Button(convDebugMode?"2. Approve & Create Materials":"Convert Materials Now",GUILayout.Height(28))){if(!convAudited)RunConversionAudit();ExecuteConversion();}
+if(GUILayout.Button("2. Approve & Create Materials",GUILayout.Height(26))){if(!convAudited)RunConversionAudit();ExecuteConversion();}
 GUI.enabled=true;GUI.backgroundColor=Color.white;
 EditorGUILayout.EndHorizontal();
 if(convStatus!="")EditorGUILayout.HelpBox(convStatus,MessageType.Info);
 EditorGUILayout.EndVertical();
 
-if(convPlan.Count>0){
-EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-if(GUILayout.Button("Approve All",EditorStyles.toolbarButton,GUILayout.Width(82)))convPlan.ForEach(x=>x.approved=true);
-if(GUILayout.Button("Safe Only",EditorStyles.toolbarButton,GUILayout.Width(72)))convPlan.ForEach(x=>x.approved=!x.isWarn);
-if(GUILayout.Button("Uncheck All",EditorStyles.toolbarButton,GUILayout.Width(82)))convPlan.ForEach(x=>x.approved=false);
-GUILayout.Space(8);
-convIssuesOnly=EditorGUILayout.ToggleLeft("Issues Only",convIssuesOnly,GUILayout.Width(90));
-GUILayout.FlexibleSpace();
-GUILayout.Label($"Approved: {convPlan.Count(x=>x.approved)}/{convPlan.Count}",EditorStyles.miniBoldLabel);
-EditorGUILayout.EndHorizontal();
-
 var rich=new GUIStyle(EditorStyles.label){richText=true,wordWrap=true,fontSize=11};
-convScroll=EditorGUILayout.BeginScrollView(convScroll,"box",GUILayout.ExpandHeight(true));
-string cur="";
-foreach(var it in convPlan){
-if(convIssuesOnly&&!it.isWarn)continue;
-if(it.mat!=cur){cur=it.mat;EditorGUILayout.Space(4);EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);GUILayout.Label($"<b><color=#7CC7FF>{cur}</color></b>",rich);EditorGUILayout.EndHorizontal();}
+if(convAssistive&&(convSrcMat||convDstMat)){
 EditorGUILayout.BeginHorizontal();
-it.approved=EditorGUILayout.Toggle(it.approved,GUILayout.Width(18));
-string line=it.isWarn?$"<color=#FF4C4C><b>[ISSUE] {it.label}:</b> {it.warnMsg}</color> <color=#AAAAAA>({it.srcProp} -> {it.dstProp})</color>":$"<color=#51CF66>[OK]</color> <b>{it.label}:</b> {it.valStr}";
-GUILayout.Label(line,rich);
-EditorGUILayout.EndHorizontal();
+EditorGUILayout.BeginVertical("box",GUILayout.Width(position.width*0.48f),GUILayout.ExpandHeight(true));
+GUILayout.Label($"<b><color=#7CC7FF>ORIGINAL: {(convSrcMat?convSrcMat.name:"None")}</color></b>",rich);
+if(convSrcMat){
+GUILayout.Label($"Shader: {convSrcMat.shader.name}",EditorStyles.miniLabel);
+convLeftScroll=EditorGUILayout.BeginScrollView(convLeftScroll);
+for(int i=0;i<convSrcMat.shader.GetPropertyCount();i++){
+string pn=convSrcMat.shader.GetPropertyName(i);if(hideUiProps&&IsUiNoiseProp(pn))continue;
+var pt=convSrcMat.shader.GetPropertyType(i);string vs=Val(convSrcMat,pn,pt);if(pt==ShaderPropertyType.Texture&&vs=="None")continue;
+var issue=convPlan.FirstOrDefault(x=>x.mat==convSrcMat.name&&x.srcProp==pn&&x.isWarn);
+if(issue!=null){GUI.backgroundColor=new Color(1f,0.35f,0.35f);EditorGUILayout.BeginVertical("box");GUILayout.Label($"<color=#FF4C4C><b>[STRUGGLE] {pn}: {vs}</b>\n-> {issue.warnMsg}</color>",rich);EditorGUILayout.EndVertical();GUI.backgroundColor=Color.white;}
+else if(!convStrugglesOnly)GUILayout.Label($"<b>{pn}:</b> {vs}",rich);
 }
 EditorGUILayout.EndScrollView();
+}
+EditorGUILayout.EndVertical();
+
+EditorGUILayout.BeginVertical("box",GUILayout.ExpandWidth(true),GUILayout.ExpandHeight(true));
+EditorGUILayout.BeginHorizontal();
+GUILayout.Label("<b><color=#51CF66>TARGET:</color></b>",rich,GUILayout.Width(55));
+convDstMat=(Material)EditorGUILayout.ObjectField(convDstMat,typeof(Material),false);
+EditorGUILayout.EndHorizontal();
+if(convDstMat){
+GUILayout.Label($"Shader: {convDstMat.shader.name}",EditorStyles.miniLabel);
+convRightScroll=EditorGUILayout.BeginScrollView(convRightScroll);
+for(int i=0;i<convDstMat.shader.GetPropertyCount();i++){
+string pn=convDstMat.shader.GetPropertyName(i);if(hideUiProps&&IsUiNoiseProp(pn))continue;
+var pt=convDstMat.shader.GetPropertyType(i);
+var planIssue=convPlan.FirstOrDefault(x=>convSrcMat!=null&&x.mat==convSrcMat.name&&x.dstProp==pn&&x.isWarn);
+string misplacedMsg="";
+if(pt==ShaderPropertyType.Texture){
+var tx=convDstMat.GetTexture(pn);
+if(tx!=null){
+string tn=tx.name.ToLower(),pl=pn.ToLower();
+if(tn.Contains("mask")&&!pl.Contains("mask")&&!pl.Contains("packed"))misplacedMsg=$"Mask texture '{tx.name}' placed in non-mask slot '{pn}'!";
+else if(!tn.Contains("mask")&&(pl.Contains("maintex")||pl.Contains("basemap"))&&tn.Contains("rim"))misplacedMsg=$"Rim texture '{tx.name}' placed in main base texture slot '{pn}'!";
 }}
+bool flagged=planIssue!=null||misplacedMsg!="";
+if(convStrugglesOnly&&!flagged)continue;
+if(flagged){
+GUI.backgroundColor=new Color(1f,0.35f,0.35f);
+EditorGUILayout.BeginVertical("box");
+string why=misplacedMsg!=""?misplacedMsg:planIssue.warnMsg;
+GUILayout.Label($"<color=#FF4C4C><b>[STRUGGLE] {pn}</b> -> {why}</color>",rich);
+}
+EditorGUILayout.BeginHorizontal();
+GUILayout.Label(flagged?$"<color=#FF4C4C><b>{pn}</b></color>":pn,rich,GUILayout.Width(135));
+EditorGUI.BeginChangeCheck();
+if(pt==ShaderPropertyType.Color){var v=EditorGUILayout.ColorField(convDstMat.GetColor(pn));if(EditorGUI.EndChangeCheck()){Undo.RecordObject(convDstMat,"Edit Mat");convDstMat.SetColor(pn,v);}}
+else if(pt==ShaderPropertyType.Texture){var v=(Texture)EditorGUILayout.ObjectField(convDstMat.GetTexture(pn),typeof(Texture),false);if(EditorGUI.EndChangeCheck()){Undo.RecordObject(convDstMat,"Edit Mat");convDstMat.SetTexture(pn,v);}}
+else if(pt==ShaderPropertyType.Float||pt==ShaderPropertyType.Range){float v=EditorGUILayout.FloatField(convDstMat.GetFloat(pn));if(EditorGUI.EndChangeCheck()){Undo.RecordObject(convDstMat,"Edit Mat");convDstMat.SetFloat(pn,v);}}
+else GUILayout.Label(Val(convDstMat,pn,pt),EditorStyles.miniLabel);
+EditorGUILayout.EndHorizontal();
+if(flagged){EditorGUILayout.EndVertical();GUI.backgroundColor=Color.white;}
+}
+EditorGUILayout.EndScrollView();
+}else EditorGUILayout.HelpBox("Click '2. Approve & Create Materials' to generate the Target Material here for live side-by-side editing.",MessageType.None);
+EditorGUILayout.EndVertical();
+EditorGUILayout.EndHorizontal();
+}
+}
 Shader FindTargetShader(){
 if(customTargetSh)return customTargetSh;
 string[] exact=convTarget==0?new[]{".poiyomi/Poiyomi Toon",".poiyomi/Poiyomi 9.0/Poiyomi Toon","Poiyomi/Poiyomi Toon"}:convTarget==1?new[]{"_lil/lilToon","lilToon"}:new[]{"Hibiki/Toon","Hibiki/Outline/Toon","Yoshimaro/Hibiki/Toon","Hidden/Hibiki/Outline/Toon"};
@@ -403,8 +461,14 @@ string key=convTarget==0?"poiyomi":convTarget==1?"liltoon":"hibiki";
 var match=ShaderUtil.GetAllShaderInfo().Select(x=>x.name).Where(n=>!n.StartsWith("Hidden/")&&n.ToLower().Contains(key)).OrderBy(n=>n.Length).FirstOrDefault();
 return match!=null?Shader.Find(match):null;
 }
+List<Material> GetConverterInputs(){
+var l=new List<Material>();
+if(convInputMode==0&&convAvatar)foreach(var r in convAvatar.GetComponentsInChildren<Renderer>(true))foreach(var m in r.sharedMaterials)if(m&&!l.Contains(m))l.Add(m);
+else if(convInputMode==1)l.AddRange(convMats.Where(m=>m).Distinct());
+return l;
+}
 void RunConversionAudit(){
-convPlan.Clear();convAudited=false;var list=mats.Where(m=>m).Distinct().ToList();if(list.Count==0){convStatus="No materials loaded!";return;}
+convPlan.Clear();convAudited=false;var list=GetConverterInputs();if(list.Count==0){convStatus="Assign a Target Avatar or Target Material above first!";return;}if(!convSrcMat)convSrcMat=list[0];
 Shader targetSh=FindTargetShader();if(!targetSh){convStatus="No matching shader found in project! Drag one into Target Shader Override.";return;}
 
 foreach(var src in list){
@@ -420,7 +484,7 @@ for(int i=0;i<src.shader.GetPropertyCount();i++){string n=src.shader.GetProperty
 }convAudited=true;convStatus=$"Audit complete: {convPlan.Count} items ({convPlan.Count(x=>x.isWarn)} RED issues). Review & click Approve.";
 }
 void ExecuteConversion(){
-var list=mats.Where(m=>m).Distinct().ToList();Shader targetSh=FindTargetShader();if(list.Count==0||!targetSh)return;
+var list=GetConverterInputs();Shader targetSh=FindTargetShader();if(list.Count==0||!targetSh)return;
 if(autoUnlock)UnlockMaterials(list);int count=0;
 foreach(var src in list){
 var items=convPlan.Where(x=>x.mat==src.name&&x.approved&&x.dstProp!="(None)").ToList();Material dst=src;
@@ -434,7 +498,7 @@ AssetDatabase.CopyAsset(p,np);dst=AssetDatabase.LoadAssetAtPath<Material>(np);
 Undo.RecordObject(dst,"Convert Shader");var vals=new Dictionary<string,object>();
 foreach(var it in items){if(!src.HasProperty(it.srcProp))continue;int idx=src.shader.FindPropertyIndex(it.srcProp);var t=src.shader.GetPropertyType(idx);vals[it.dstProp]=t==ShaderPropertyType.Texture?(object)src.GetTexture(it.srcProp):t==ShaderPropertyType.Color?src.GetColor(it.srcProp):t==ShaderPropertyType.Vector?src.GetVector(it.srcProp):t==ShaderPropertyType.Int?src.GetInt(it.srcProp):src.GetFloat(it.srcProp);}
 dst.shader=targetSh;foreach(var kv in vals){if(!dst.HasProperty(kv.Key))continue;if(kv.Value is Texture tx)dst.SetTexture(kv.Key,tx);else if(kv.Value is Color col)dst.SetColor(kv.Key,col);else if(kv.Value is Vector4 vec)dst.SetVector(kv.Key,vec);else if(kv.Value is int iv)dst.SetInt(kv.Key,iv);else if(kv.Value is float fv)dst.SetFloat(kv.Key,fv);}
-EditorUtility.SetDirty(dst);count++;}AssetDatabase.SaveAssets();AssetDatabase.Refresh();convStatus=$"Created {count} material(s) with {convPlan.Count(x=>x.approved)} approved items!";
+EditorUtility.SetDirty(dst);convDstMap[src]=dst;if(src==convSrcMat||convDstMat==null)convDstMat=dst;count++;}AssetDatabase.SaveAssets();AssetDatabase.Refresh();convStatus=$"Created {count} material(s) with {convPlan.Count(x=>x.approved)} approved items!";
 }void ExportCSV(){
 var list=mats.Where(m=>m).Distinct().ToList();if(list.Count==0)return;if(autoUnlock)UnlockMaterials(list);Directory.CreateDirectory(outDir);
 var rows=new Dictionary<string,Dictionary<string,string>>();
@@ -697,6 +761,10 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
+
+
+
 
 
 
