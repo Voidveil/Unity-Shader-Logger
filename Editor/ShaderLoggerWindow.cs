@@ -17,7 +17,7 @@ if(convDstMat){if(convSrcMat){foreach(var mi in convPlan.Where(x=>x.mat==convSrc
 var wd=convPlan.Where(x=>convSrcMat&&x.mat==convSrcMat.name&&x.isWarn&&!string.IsNullOrEmpty(x.dstProp)).GroupBy(x=>x.dstProp).ToDictionary(g=>g.Key,g=>g.First().warnMsg);
 for(int i=0;i<convDstMat.shader.GetPropertyCount();i++){string n=convDstMat.shader.GetPropertyName(i);if(hideUiProps&&IsUiNoiseProp(n))continue;var t=convDstMat.shader.GetPropertyType(i);string y=wd.TryGetValue(n,out var pw)?pw:"";if(y==""&&t==ShaderPropertyType.Texture){var tx=convDstMat.GetTexture(n);if(tx&&tx.name.ToLower().Contains("mask")&&!n.ToLower().Contains("mask")&&!n.ToLower().Contains("packed"))y=$"Mask '{tx.name}' in non-mask slot '{n}'!";}if(y!="")cR.Add(new CRow{p=n,t=t,w=y});else if(!convStrugglesOnly){string v=t==ShaderPropertyType.Texture?(convDstMat.GetTexture(n)?convDstMat.GetTexture(n).name:"None"):Val(convDstMat,n,t);sbR.AppendLine($"<b>{n}:</b> {v}");}}}
 cLeftLines=sbL.ToString().Replace("\r","").Split('\n').ToList();cRightLines=sbR.ToString().Replace("\r","").Split('\n').ToList();lSrc=convSrcMat;lDst=convDstMat;lPlanCnt=convPlan.Count;lStrug=convStrugglesOnly;}
-Shader FindTargetShader(){if(customTargetSh)return customTargetSh;var fams=GetAllTargetShaders();if(fams.Count>0)return fams[Mathf.Clamp(convShaderIdx,0,fams.Count-1)];return null;}Vector2 convLeftScroll,convRightScroll;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,foldMcp=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
+Shader FindTargetShader(){if(customTargetSh)return customTargetSh;var fams=GetAllTargetShaders();if(fams.Count>0)return fams[Mathf.Clamp(convShaderIdx,0,fams.Count-1)];return null;}Vector2 convLeftScroll,convRightScroll;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="",dictStatus="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,foldMcp=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
 void OnGUI(){
 so.Update();
 EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
@@ -273,7 +273,7 @@ if(GUILayout.Button("+ Add Mapping",GUILayout.Height(25),GUILayout.Width(105)))S
 GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);
 if(GUILayout.Button("Scan Log for Mappings",GUILayout.Height(25),GUILayout.Width(150)))ScanLogForMappings();
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
-if(GUILayout.Button("Save Dictionary",GUILayout.Height(25),GUILayout.Width(120))){ShaderNamespaceRegistry.Save();convStatus="Saved custom dictionary!";}
+if(GUILayout.Button("Save Dictionary",GUILayout.Height(25),GUILayout.Width(120))){GUI.FocusControl(null);ShaderNamespaceRegistry.Save();AssetDatabase.Refresh();dictStatus=$"Saved {ShaderNamespaceRegistry.Map.Count} entries to Settings/ShaderNamespaceDictionary.json ({System.DateTime.Now:HH:mm:ss})";}
 GUI.backgroundColor=Color.white;
 if(GUILayout.Button("Reload",GUILayout.Height(25),GUILayout.Width(65)))ShaderNamespaceRegistry.Load();if(GUILayout.Button("Purge Noise",GUILayout.Height(25),GUILayout.Width(85))){int b=ShaderNamespaceRegistry.Map.Count;ShaderNamespaceRegistry.Map.RemoveAll(x=>IsUiNoiseProp(x.Poiyomi)||IsUiNoiseProp(x.LilToon)||IsUiNoiseProp(x.Hibiki)||x.Label.Contains("--{")||x.Label.Contains("<size"));ShaderNamespaceRegistry.Save();EditorUtility.DisplayDialog("Purged",$"Removed {b-ShaderNamespaceRegistry.Map.Count} UI noise entries.","OK");}
 if(GUILayout.Button("Reset Defaults",GUILayout.Height(25),GUILayout.Width(105))&&EditorUtility.DisplayDialog("Reset Dictionary","Restore default mappings?","Reset","Cancel")){ShaderNamespaceRegistry.ResetDefaults();ShaderNamespaceRegistry.Save();}
@@ -308,9 +308,9 @@ EditorGUILayout.EndVertical();
 EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
 GUILayout.Label("Status",EditorStyles.miniBoldLabel,GUILayout.Width(58));
 GUILayout.Label("Feature Label",EditorStyles.miniBoldLabel,GUILayout.MinWidth(115),GUILayout.ExpandWidth(true));
-GUILayout.Label("Poiyomi",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
-GUILayout.Label("lilToon",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
-GUILayout.Label("Hibiki",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dPoi)GUILayout.Label("Poiyomi",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dLil)GUILayout.Label("lilToon",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dHib)GUILayout.Label("Hibiki",EditorStyles.miniBoldLabel,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
 GUILayout.Label("Del",EditorStyles.miniBoldLabel,GUILayout.Width(26));
 EditorGUILayout.EndHorizontal();
 
@@ -324,7 +324,7 @@ bool gPoi=string.IsNullOrWhiteSpace(e.Poiyomi)||e.Poiyomi.StartsWith("_Prop");
 bool gLil=string.IsNullOrWhiteSpace(e.LilToon)||e.LilToon.StartsWith("_Prop");
 bool gHib=string.IsNullOrWhiteSpace(e.Hibiki)||e.Hibiki.StartsWith("_Prop");
 bool hasConflict=cPoi||cLil||cHib;bool hasGap=gPoi||gLil||gHib;
-if(!((dPoi&&!string.IsNullOrWhiteSpace(e.Poiyomi))||(dLil&&!string.IsNullOrWhiteSpace(e.LilToon))||(dHib&&!string.IsNullOrWhiteSpace(e.Hibiki))))continue;if(dictIssuesOnly&&!hasConflict&&!hasGap)continue;
+bool isBlankRow=gPoi&&gLil&&gHib;bool hasChecked=(dPoi&&!gPoi)||(dLil&&!gLil)||(dHib&&!gHib);if(!isBlankRow&&!hasChecked)continue;int checkedCount=(dPoi?1:0)+(dLil?1:0)+(dHib?1:0);bool selConflict=(dPoi&&cPoi)||(dLil&&cLil)||(dHib&&cHib);bool selGap=checkedCount>1?((dPoi&&gPoi)||(dLil&&gLil)||(dHib&&gHib)):(gPoi||gLil||gHib);if(dictIssuesOnly&&!selConflict&&!selGap)continue;
 if(f!=""&&!e.Label.ToLower().Contains(f)&&!e.Poiyomi.ToLower().Contains(f)&&!e.LilToon.ToLower().Contains(f)&&!e.Hibiki.ToLower().Contains(f))continue;
 
 EditorGUILayout.BeginHorizontal();
@@ -333,13 +333,13 @@ GUILayout.Label(badge,badgeStyle,GUILayout.Width(58));
 e.Label=EditorGUILayout.TextField(e.Label,GUILayout.MinWidth(115),GUILayout.ExpandWidth(true));
 
 GUI.backgroundColor=cPoi?new Color(1f,0.4f,0.4f):gPoi?new Color(1f,0.85f,0.35f):Color.white;
-e.Poiyomi=EditorGUILayout.TextField(e.Poiyomi,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dPoi)e.Poiyomi=EditorGUILayout.TextField(e.Poiyomi,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
 
 GUI.backgroundColor=cLil?new Color(1f,0.4f,0.4f):gLil?new Color(1f,0.85f,0.35f):Color.white;
-e.LilToon=EditorGUILayout.TextField(e.LilToon,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dLil)e.LilToon=EditorGUILayout.TextField(e.LilToon,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
 
 GUI.backgroundColor=cHib?new Color(1f,0.4f,0.4f):gHib?new Color(1f,0.85f,0.35f):Color.white;
-e.Hibiki=EditorGUILayout.TextField(e.Hibiki,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
+if(dHib)e.Hibiki=EditorGUILayout.TextField(e.Hibiki,GUILayout.MinWidth(105),GUILayout.ExpandWidth(true));
 
 GUI.backgroundColor=new Color(1f,0.45f,0.45f);
 if(GUILayout.Button("X",GUILayout.Width(24)))delIdx=i;
@@ -729,6 +729,12 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
+
+
+
+
+
 
 
 
