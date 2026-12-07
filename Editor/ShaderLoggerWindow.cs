@@ -29,6 +29,7 @@ if(foldAvs){
 EditorGUILayout.PropertyField(rp,new GUIContent("Avatars List"),true);
 EditorGUILayout.BeginHorizontal();
 if(GUILayout.Button("Add Selected Avatars"))foreach(var g in Selection.gameObjects)if(g&&!roots.Contains(g))roots.Add(g);
+GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register All AI Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
 if(GUILayout.Button("Grab All Mats"))foreach(var g in roots.Where(x=>x))foreach(var r in g.GetComponentsInChildren<Renderer>(true))foreach(var m in r.sharedMaterials)if(m&&!mats.Contains(m))mats.Add(m);
 GUI.backgroundColor=Color.white;
@@ -68,6 +69,7 @@ if(Event.current.type==EventType.MouseDown&&dragR.Contains(Event.current.mousePo
 if(dragShad&&Event.current.type==EventType.MouseDrag){shadHeight=Mathf.Clamp(shadHeight+Event.current.delta.y,80f,500f);Repaint();}
 if(Event.current.type==EventType.MouseUp)dragShad=false;
 EditorGUILayout.BeginHorizontal();
+GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register All AI Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
 if(GUILayout.Button("Scan Checked Shaders to Log"))ScanShadersToLog();
 GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
@@ -141,6 +143,7 @@ string mcpJson=$"{{\n  \"mcpServers\": {{\n    \"keegans-shader-tools\": {{\n   
 EditorGUILayout.LabelField("MCP Server Script:",mcpScript,EditorStyles.miniLabel);
 EditorGUILayout.LabelField("AI State JSON:",File.Exists(stateFile)?"Synced & Ready":"Not Exported Yet (Click Export Logs)",EditorStyles.miniLabel);
 EditorGUILayout.BeginHorizontal();
+GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register All AI Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
 if(GUILayout.Button("Copy MCP Config JSON",GUILayout.Height(25))){EditorGUIUtility.systemCopyBuffer=mcpJson;status="Copied MCP Server JSON config to clipboard!";}
 GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
@@ -243,6 +246,7 @@ GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
 if(GUILayout.Button("+ Add Mapping",GUILayout.Height(25),GUILayout.Width(105)))ShaderNamespaceRegistry.Map.Insert(0,new("OTHER / INTERNAL","New Feature","_PropPoi","_PropLil","_PropHib"));
 GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);
 if(GUILayout.Button("Scan Log for Mappings",GUILayout.Height(25),GUILayout.Width(150)))ScanLogForMappings();
+GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register All AI Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
 if(GUILayout.Button("Save Dictionary",GUILayout.Height(25),GUILayout.Width(120))){ShaderNamespaceRegistry.Save();convStatus="Saved custom dictionary!";}
 GUI.backgroundColor=Color.white;
@@ -679,6 +683,7 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
 
 
 

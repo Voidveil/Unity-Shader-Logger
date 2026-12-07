@@ -13,6 +13,61 @@ public static class ShaderAIStateExporter
     [Serializable] public class MatState { public string name, path, shader, totalVram; public int renderQueue; public List<string> enabledKeywords, criticalErrors, warnings, compatibleFeatures; public List<TexInfo> textures; public List<PropInfo> semanticMap; }
     [Serializable] public class ToolState { public string tool = "Keegan's Shader Tools", generatedAt; public int materialCount, criticalCount, warningCount; public List<MatState> materials; }
 
+        public static string RegisterAllProviders()
+    {
+        string py = Path.Combine(Application.dataPath, "Shader Helper/shader_tools_mcp.py").Replace("\\", "/");
+        string root = Directory.GetParent(Application.dataPath).FullName;
+        string agentsSrc = Path.Combine(Application.dataPath, "Shader Helper/AGENTS.md");
+        string entry = $"{{\"command\":\"python\",\"args\":[\"{py}\"]}}";
+        var done = new List<string>();
+
+        void MergeMcpJson(string file, string rootKey, string label)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                string txt = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+                if (string.IsNullOrEmpty(txt) || txt == "{}") txt = $"{{\n  \"{rootKey}\": {{\n    \"keegans-shader-tools\": {entry}\n  }}\n}}";
+                else if (!txt.Contains("\"keegans-shader-tools\""))
+                {
+                    int kIdx = txt.IndexOf($"\"{rootKey}\"");
+                    if (kIdx >= 0)
+                    {
+                        int brace = txt.IndexOf('{', kIdx);
+                        if (brace >= 0) txt = txt.Insert(brace + 1, $"\n    \"keegans-shader-tools\": {entry},");
+                    }
+                    else
+                    {
+                        int lastBrace = txt.LastIndexOf('}');
+                        if (lastBrace > 0) txt = txt.Insert(lastBrace, $",\n  \"{rootKey}\": {{\n    \"keegans-shader-tools\": {entry}\n  }}\n");
+                    }
+                }
+                File.WriteAllText(file, txt);
+                done.Add(label);
+            }
+            catch {}
+        }
+
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        MergeMcpJson(Path.Combine(appData, "Claude/claude_desktop_config.json"), "mcpServers", "Claude Desktop");
+        MergeMcpJson(Path.Combine(root, ".mcp.json"), "mcpServers", "Claude Code");
+        MergeMcpJson(Path.Combine(root, ".cursor/mcp.json"), "mcpServers", "Cursor (Project)");
+        MergeMcpJson(Path.Combine(userHome, ".cursor/mcp.json"), "mcpServers", "Cursor (Global)");
+        MergeMcpJson(Path.Combine(userHome, ".codeium/windsurf/mcp_config.json"), "mcpServers", "Windsurf");
+        MergeMcpJson(Path.Combine(root, ".vscode/mcp.json"), "servers", "VS Code / Copilot");
+
+        if (File.Exists(agentsSrc))
+        {
+            File.Copy(agentsSrc, Path.Combine(root, "CLAUDE.md"), true);
+            File.Copy(agentsSrc, Path.Combine(root, ".cursorrules"), true);
+            Directory.CreateDirectory(Path.Combine(root, ".github"));
+            File.Copy(agentsSrc, Path.Combine(root, ".github/copilot-instructions.md"), true);
+            done.Add("Workspace Rules (CLAUDE.md / .cursorrules / Copilot)");
+        }
+        return "Auto-Registered: " + string.Join(", ", done);
+    }
     public static string WriteState(List<Material> mats, string outDir)
     {
         Directory.CreateDirectory(outDir);
@@ -101,4 +156,5 @@ public static class ShaderAIStateExporter
         return file;
     }
 }
+
 
