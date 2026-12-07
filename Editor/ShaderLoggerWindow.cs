@@ -10,10 +10,7 @@ int tab=0,convTarget=2;Shader customTargetSh;bool convBackup=true,convDebugMode=
 void OnGUI(){
 so.Update();
 EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-tab=GUILayout.Toolbar(tab,new[]{"Scanner & Export","Log Viewer","Material Converter","Namespace Dictionary"},EditorStyles.toolbarButton,GUILayout.Width(580));
-GUILayout.FlexibleSpace();
-if(GUILayout.Button("Preset: Full Scan",EditorStyles.toolbarButton,GUILayout.Width(110))){modOnly=false;hideNull=false;disKw=true;globKw=false;}
-if(GUILayout.Button("Preset: Changes Only",EditorStyles.toolbarButton,GUILayout.Width(130))){modOnly=true;hideNull=true;disKw=false;globKw=false;}
+tab=GUILayout.Toolbar(tab,new[]{"Scanner & Export","Log Viewer","Material Converter","Namespace Dictionary"},EditorStyles.toolbarButton,GUILayout.ExpandWidth(true));
 EditorGUILayout.EndHorizontal();
 if(tab==1){DrawViewerTab();so.ApplyModifiedProperties();return;}if(tab==2){DrawConverterTab();so.ApplyModifiedProperties();return;}if(tab==3){DrawDictionaryTab();so.ApplyModifiedProperties();return;}mainScroll=EditorGUILayout.BeginScrollView(mainScroll);
 
@@ -83,6 +80,11 @@ EditorGUILayout.EndVertical();
 foldSet=EditorGUILayout.Foldout(foldSet,"Export & Filter Settings",true,EditorStyles.foldoutHeader);
 if(foldSet){
 EditorGUILayout.BeginVertical("box");
+EditorGUILayout.BeginHorizontal();
+GUILayout.Label("Scan Presets:",EditorStyles.miniBoldLabel,GUILayout.Width(85));
+if(GUILayout.Button("Full Scan (Everything)",EditorStyles.miniButton)){modOnly=false;hideNull=false;disKw=true;globKw=false;}
+if(GUILayout.Button("Changes Only (Compact)",EditorStyles.miniButton)){modOnly=true;hideNull=true;disKw=false;globKw=false;}
+EditorGUILayout.EndHorizontal();
 EditorGUILayout.BeginHorizontal();
 mode=(Mode)EditorGUILayout.EnumPopup("Group Output By",mode);
 bool comb=EditorGUILayout.ToggleLeft("Combined",mode==Mode.Combined,GUILayout.Width(85));
@@ -650,6 +652,7 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
 
 
 
