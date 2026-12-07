@@ -51,7 +51,11 @@ public static class ShaderAIStateExporter
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        MergeMcpJson(Path.Combine(appData, "Claude/claude_desktop_config.json"), "mcpServers", "Claude Desktop");
+                MergeMcpJson(Path.Combine(appData, "Claude/claude_desktop_config.json"), "mcpServers", "Claude Desktop");
+        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (Directory.Exists(Path.Combine(localApp, "Packages")))
+            foreach (var dir in Directory.GetDirectories(Path.Combine(localApp, "Packages"), "*Claude*"))
+                MergeMcpJson(Path.Combine(dir, "LocalCache/Roaming/Claude/claude_desktop_config.json"), "mcpServers", "Claude Desktop (Store)");
         MergeMcpJson(Path.Combine(root, ".mcp.json"), "mcpServers", "Claude Code");
         MergeMcpJson(Path.Combine(root, ".cursor/mcp.json"), "mcpServers", "Cursor (Project)");
         MergeMcpJson(Path.Combine(userHome, ".cursor/mcp.json"), "mcpServers", "Cursor (Global)");
@@ -156,5 +160,7 @@ public static class ShaderAIStateExporter
         return file;
     }
 }
+
+
 
 
