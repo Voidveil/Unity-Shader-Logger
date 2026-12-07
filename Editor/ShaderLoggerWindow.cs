@@ -206,7 +206,7 @@ var m=System.Text.RegularExpressions.Regex.Match(l,@"^-\s*(?:\[[^\]]+\]\s*)*(_[A
 if(!m.Success)m=System.Text.RegularExpressions.Regex.Match(l,@"^-\s*(?:\[[^\]]+\]\s*)*(_[A-Za-z0-9_]+)\s*\(([^)]*)\)");
 if(!m.Success)continue;
 string prop=m.Groups[1].Value,desc=CleanDesc(m.Groups[2].Value);
-if(prop.StartsWith("m_")||prop.StartsWith("s_")||prop.StartsWith("footer_")||prop=="_DummyProperty"||prop.StartsWith("_ShaderUIWarning")||prop.StartsWith("_Hibiki")||prop.EndsWith("_DriveFrom")||prop.EndsWith("_DriveRange")||prop.EndsWith("_Slice")||prop.EndsWith("_Array")||System.Text.RegularExpressions.Regex.IsMatch(prop,"_(Slot[0-3]|(Alpha)?Key[0-7]|Settings)$"))continue;
+if(IsUiNoiseProp(prop))continue;
 if(ShaderNamespaceRegistry.IsMappedProperty(prop))continue;
 ShaderNamespaceRegistry.Map.Add(new(GetCat(prop,desc),string.IsNullOrWhiteSpace(desc)?prop:desc,fam==0?prop:"",fam==1?prop:"",fam==2?prop:""));
 added++;
@@ -225,7 +225,7 @@ if(GUILayout.Button("Scan Log for Mappings",GUILayout.Height(25),GUILayout.Width
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
 if(GUILayout.Button("Save Dictionary",GUILayout.Height(25),GUILayout.Width(120))){ShaderNamespaceRegistry.Save();convStatus="Saved custom dictionary!";}
 GUI.backgroundColor=Color.white;
-if(GUILayout.Button("Reload",GUILayout.Height(25),GUILayout.Width(65)))ShaderNamespaceRegistry.Load();
+if(GUILayout.Button("Reload",GUILayout.Height(25),GUILayout.Width(65)))ShaderNamespaceRegistry.Load();if(GUILayout.Button("Purge Noise",GUILayout.Height(25),GUILayout.Width(85))){int b=ShaderNamespaceRegistry.Map.Count;ShaderNamespaceRegistry.Map.RemoveAll(x=>IsUiNoiseProp(x.Poiyomi)||IsUiNoiseProp(x.LilToon)||IsUiNoiseProp(x.Hibiki)||x.Label.Contains("--{")||x.Label.Contains("<size"));ShaderNamespaceRegistry.Save();EditorUtility.DisplayDialog("Purged",$"Removed {b-ShaderNamespaceRegistry.Map.Count} UI noise entries.","OK");}
 if(GUILayout.Button("Reset Defaults",GUILayout.Height(25),GUILayout.Width(105))&&EditorUtility.DisplayDialog("Reset Dictionary","Restore default mappings?","Reset","Cancel")){ShaderNamespaceRegistry.ResetDefaults();ShaderNamespaceRegistry.Save();}
 EditorGUILayout.EndHorizontal();
 
@@ -465,7 +465,7 @@ int fam=sn.Contains("poiyomi")?0:sn.Contains("liltoon")?1:sn.Contains("hibiki")?
 if(fam<0)continue;
 for(int i=0;i<s.GetPropertyCount();i++){
 string n=s.GetPropertyName(i);string d=CleanDesc(s.GetPropertyDescription(i));
-if(n.StartsWith("m_")||n.StartsWith("s_")||n.StartsWith("footer_")||n=="_DummyProperty"||n.StartsWith("_ShaderUIWarning")||n.StartsWith("_Hibiki")||n.EndsWith("_DriveFrom")||n.EndsWith("_DriveRange")||n.EndsWith("_Slice")||n.EndsWith("_Array")||System.Text.RegularExpressions.Regex.IsMatch(n,"_(Slot[0-3]|(Alpha)?Key[0-7]|Settings)$"))continue;
+if(IsUiNoiseProp(n))continue;
 if(ShaderNamespaceRegistry.IsMappedProperty(n))continue;
 ShaderNamespaceRegistry.Map.Add(new(GetCat(n,d),string.IsNullOrWhiteSpace(d)?n:d,fam==0?n:"",fam==1?n:"",fam==2?n:""));
 added++;
@@ -482,7 +482,7 @@ else if(mode==Mode.PerShaderName){foreach(var g in list.GroupBy(m=>m.shader)){la
 else{var u=list.GroupBy(m=>$"{m.name}_{m.shader.name}_{string.Join(",",m.enabledKeywords.Select(k=>k.name).OrderBy(x=>x))}").Select(g=>g.First()).ToList();lastFile=$"{outDir}/Combined_Log.txt";previewTxt=Build(u,$"Combined ({u.Count} Unique)");dirtyView=true;File.WriteAllText(lastFile,previewTxt);files=1;}
 status=$"Saved {files} file(s) at {System.DateTime.Now:HH:mm:ss} -> {(files==1?lastFile:outDir)}";
 Debug.Log($"[ShaderLogger] {status}");
-AssetDatabase.Refresh();EditorUtility.RevealInFinder(files==1?lastFile:outDir);
+ShaderAIStateExporter.WriteState(list,outDir);AssetDatabase.Refresh();EditorUtility.RevealInFinder(files==1?lastFile:outDir);
 }
 void ExportDiff(){if(autoUnlock)UnlockMaterials(new List<Material>{diffA,diffB});
 Directory.CreateDirectory(outDir);var sb=new StringBuilder($"=== CATEGORIZED DIFF: {diffA.name} vs {diffB.name} ===\nShaders: {diffA.shader.name} | {diffB.shader.name}\nQueue: {diffA.renderQueue} vs {diffB.renderQueue}\n\n[ KEYWORDS ]\n");
@@ -595,7 +595,7 @@ if(disKw){sb.AppendLine("\n[ DISABLED SHADER KEYWORDS ]");var set=new HashSet<st
 var groups=new Dictionary<string,List<string>>();
 for(int i=0;i<s.GetPropertyCount();i++){
 var n=s.GetPropertyName(i);var desc=CleanDesc(s.GetPropertyDescription(i));var t=s.GetPropertyType(i);
-if(hideUiProps&&(n.StartsWith("m_")||n.StartsWith("s_")||n.StartsWith("footer_")||n=="_DummyProperty"||n.StartsWith("_ShaderUIWarning")||n.StartsWith("_Hibiki")||n.EndsWith("_DriveFrom")||n.EndsWith("_DriveRange")||n.EndsWith("_Slice")||n.EndsWith("_Array")||System.Text.RegularExpressions.Regex.IsMatch(n,"_(Slot[0-3]|(Alpha)?Key[0-7]|Settings)$")))continue;if(hideUiProps&&(n.StartsWith("m_")||n.StartsWith("s_")||n.StartsWith("footer_")||n=="_DummyProperty"||n.StartsWith("_ShaderUIWarning")||n.StartsWith("_Hibiki")||n.EndsWith("_DriveFrom")||n.EndsWith("_DriveRange")||n.EndsWith("_Slice")||n.EndsWith("_Array")||System.Text.RegularExpressions.Regex.IsMatch(n,"_(Slot[0-3]|(Alpha)?Key[0-7]|Settings)$")))continue;if(f!=""&&!n.ToLower().Contains(f)&&!desc.ToLower().Contains(f))continue;
+if(hideUiProps&&IsUiNoiseProp(n))continue;if(f!=""&&!n.ToLower().Contains(f)&&!desc.ToLower().Contains(f))continue;
 if(t==ShaderPropertyType.Texture){var tx=m.GetTexture(n);if((hideNull||modOnly)&&!tx)continue;}
 else if(modOnly){
 if((t==ShaderPropertyType.Float||t==ShaderPropertyType.Range)&&Mathf.Approximately(m.GetFloat(n),s.GetPropertyDefaultFloatValue(i)))continue;
@@ -609,7 +609,13 @@ groups[cat].Add($"  - {tag}{n} ({desc}): {Val(m,n,t)}");
 sb.Append(BuildConflictWarnings(m));foreach(var g in groups){sb.AppendLine($"\n[ {g.Key} ]");foreach(var line in g.Value)sb.AppendLine(line);}sb.Append(BuildSemanticMap(m));
 }return sb.ToString();
 }
-string CleanDesc(string d)=>d.StartsWith("s")&&d.Length>1&&char.IsUpper(d[1])?d.Substring(1):d;
+bool IsUiNoiseProp(string n)=>n.StartsWith("m_")||n.StartsWith("s_")||n.StartsWith("footer_")||n=="_DummyProperty"||n.StartsWith("_ShaderUIWarning")||n.StartsWith("_Hibiki")||n.EndsWith("_DriveFrom")||n.EndsWith("_DriveRange")||n.EndsWith("_Slice")||n.EndsWith("_Array")||n.EndsWith("ThemeIndex")||n.StartsWith("_eg")||n.StartsWith("_e2g")||n.StartsWith("_UDIMDiscardRow")||n.StartsWith("_FFBF")||n.EndsWith("Help")||n.EndsWith("Help0")||n.EndsWith("Help1")||n=="_ForgotToLockMaterial"||n=="_ShaderOptimizerEnabled"||System.Text.RegularExpressions.Regex.IsMatch(n,"_(Slot[0-3]|(Alpha)?Key[0-7]|Settings)$");
+string CleanDesc(string d){
+int idx=d.IndexOf("--{");if(idx>=0)d=d.Substring(0,idx);
+idx=d.IndexOf("{");if(idx>=0)d=d.Substring(0,idx);
+d=System.Text.RegularExpressions.Regex.Replace(d,"<.*?>","").Replace(";","").Trim();
+return d.StartsWith("s")&&d.Length>1&&char.IsUpper(d[1])?d.Substring(1):d;
+}
 string GetCat(string n,string d){
 string l=n.ToLower();
 if(l.Contains("outline")||l.StartsWith("_line"))return "OUTLINE";
@@ -652,6 +658,8 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
+
 
 
 
