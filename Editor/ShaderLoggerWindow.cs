@@ -6,7 +6,7 @@ bool modOnly=false,hideNull=false,disKw=true,globKw=false,showTexPaths=true,auto
 SerializedObject so;SerializedProperty mp,rp;Vector2 sp;
 [MenuItem("Tools/Keegan's Shader Tools/Open Shader Tools")]public static void Open()=>GetWindow<ShaderLoggerWindow>("Keegan's Shader Tools");
 void OnEnable(){so=new(this);mp=so.FindProperty("mats");rp=so.FindProperty("roots");outDir=Path.Combine(Application.dataPath,"Shader Helper/Editor/ShaderLogs");RefreshProjectShaders();}
-int tab=0,convTarget=2;Shader customTargetSh;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
+int tab=0,convTarget=2;Shader customTargetSh;bool convBackup=true,convDebugMode=true,convAudited=false,convIssuesOnly=false;string convStatus="",convOutDir="Assets/Converted_Hibiki";Vector2 mainScroll,convScroll,dictScroll,shadScroll;float shadHeight=160f;bool dragShad=false;string dictSearch="",shadSearch="";class ShadEntry{public bool sel;public Shader shader;public string path;}List<ShadEntry> projShaders=new();bool dictIssuesOnly=false,dPoi=true,dLil=true,dHib=true;class ConvItem{public bool approved=true,isWarn;public string mat,label,srcProp,dstProp,valStr,warnMsg;}List<ConvItem> convPlan=new();List<string> vLines=new();bool foldAvs=true,foldMats=true,foldShad=false,foldSet=true,foldDiff=false,foldMcp=false,vWarn=true,vTex=true,vMatcap=true,vSem=true,vKw=false,vOther=false,dirtyView=true;string previewTxt="",cachedRich="";Vector2 vScroll;
 void OnGUI(){
 so.Update();
 EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
@@ -132,7 +132,28 @@ GUI.enabled=diffA&&diffB;
 if(GUILayout.Button("Export Diff Log"))ExportDiff();
 GUI.enabled=true;EditorGUILayout.EndVertical();
 }
-EditorGUILayout.EndScrollView();so.ApplyModifiedProperties();}
+foldMcp=EditorGUILayout.Foldout(foldMcp,"AI & MCP Integration Settings",true);
+if(foldMcp){
+EditorGUILayout.BeginVertical("box");
+string mcpScript=Path.Combine(Application.dataPath,"Shader Helper/shader_tools_mcp.py").Replace("\\","/");
+string stateFile=Path.Combine(outDir,"ShaderTools_State.json").Replace("\\","/");
+string mcpJson=$"{{\n  \"mcpServers\": {{\n    \"keegans-shader-tools\": {{\n      \"command\": \"python\",\n      \"args\": [\"{mcpScript}\"]\n    }}\n  }}\n}}";
+EditorGUILayout.LabelField("MCP Server Script:",mcpScript,EditorStyles.miniLabel);
+EditorGUILayout.LabelField("AI State JSON:",File.Exists(stateFile)?"Synced & Ready":"Not Exported Yet (Click Export Logs)",EditorStyles.miniLabel);
+EditorGUILayout.BeginHorizontal();
+GUI.backgroundColor=new Color(0.4f,0.75f,1f);
+if(GUILayout.Button("Copy MCP Config JSON",GUILayout.Height(25))){EditorGUIUtility.systemCopyBuffer=mcpJson;status="Copied MCP Server JSON config to clipboard!";}
+GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
+if(GUILayout.Button("Test AI Tunnel",GUILayout.Height(25),GUILayout.Width(115))){
+var l=mats.Where(m=>m).Distinct().ToList();
+string sf=ShaderAIStateExporter.WriteState(l,outDir);
+bool pyOk=File.Exists(mcpScript)&&File.Exists(sf);
+status=pyOk?$"Tunnel Verified! Synced {l.Count} mat(s) -> {Path.GetFileName(sf)}":"Missing shader_tools_mcp.py!";
+}
+GUI.backgroundColor=Color.white;
+EditorGUILayout.EndHorizontal();
+EditorGUILayout.EndVertical();
+}EditorGUILayout.EndScrollView();so.ApplyModifiedProperties();}
 void RebuildCache(){
 dirtyView=false;vLines.Clear();if(string.IsNullOrEmpty(previewTxt))return;
 string sec="",f=search.ToLower();
@@ -658,6 +679,7 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
 
 
 
