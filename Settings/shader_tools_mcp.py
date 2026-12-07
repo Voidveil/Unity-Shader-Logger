@@ -1,8 +1,8 @@
 ﻿import json, os, sys
 
-BASE_DIR = os.environ.get("SHADER_TOOLS_DIR") or os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.environ.get("SHADER_TOOLS_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_PATH = os.path.join(BASE_DIR, "Editor", "ShaderLogs", "ShaderTools_State.json")
-DICT_PATH = os.path.join(BASE_DIR, "Editor", "ShaderNamespaceDictionary.json")
+DICT_PATH = os.path.join(BASE_DIR, "Settings", "ShaderNamespaceDictionary.json")
 
 def read_json(path, fallback):
     if not os.path.exists(path): return fallback
@@ -62,4 +62,5 @@ for line in sys.stdin:
         res = {}
     sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": rid, "result": res}) + "\n")
     sys.stdout.flush()
+
 

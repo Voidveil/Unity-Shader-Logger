@@ -15,3 +15,4 @@ All diagnostic outputs and shader mappings live in `Assets/Shader Helper/Editor/
   - **Hibiki:** 1-based layers (`_Matcap1On` = Layer 1, `_Matcap2On` = Layer 2; `_EmissionOn` = Layer 1, `_Emission2On` = Layer 2) and inverted stripping keywords (`HIBIKI_LEFT_OUT_<Feature>` enabled = feature stripped).
 
 - **Never Force-Close Applications:** Never terminate, kill, or restart running user processes (Unity, Claude, IDEs, browsers) via scripts or commands.
+

@@ -17,7 +17,7 @@ public static class ShaderNamespaceRegistry
     }
 
     [Serializable] class Wrapper { public List<MappingEntry> Items; }
-    static string JsonPath => Path.Combine(Application.dataPath, "Shader Helper/Editor/ShaderNamespaceDictionary.json");
+    static string JsonPath => Path.Combine(Application.dataPath, "Shader Helper/Settings/ShaderNamespaceDictionary.json");
     static List<MappingEntry> _map;
     public static List<MappingEntry> Map { get { if (_map == null) Load(); return _map; } }
 
@@ -93,3 +93,4 @@ public static class ShaderNamespaceRegistry
     public static bool IsMappedProperty(string propName) =>
         Map.Any(x => x.Poiyomi == propName || x.LilToon == propName || x.Hibiki == propName);
 }
+

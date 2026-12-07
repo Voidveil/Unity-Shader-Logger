@@ -15,7 +15,7 @@ public static class ShaderAIStateExporter
 
         public static string RegisterAllProviders()
     {
-        string py = Path.Combine(Application.dataPath, "Shader Helper/shader_tools_mcp.py").Replace("\\", "/");
+        string py = Path.Combine(Application.dataPath, "Shader Helper/Settings/shader_tools_mcp.py").Replace("\\", "/");
         string root = Directory.GetParent(Application.dataPath).FullName;
         string agentsSrc = Path.Combine(Application.dataPath, "Shader Helper/AGENTS.md");
         string entry = $"{{\"command\":\"python\",\"args\":[\"{py}\"]}}";
@@ -160,6 +160,7 @@ public static class ShaderAIStateExporter
         return file;
     }
 }
+
 
 
 

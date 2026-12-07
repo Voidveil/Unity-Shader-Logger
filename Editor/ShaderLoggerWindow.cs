@@ -132,21 +132,21 @@ GUI.enabled=diffA&&diffB;
 if(GUILayout.Button("Export Diff Log"))ExportDiff();
 GUI.enabled=true;EditorGUILayout.EndVertical();
 }
-foldMcp=EditorGUILayout.Foldout(foldMcp,"AI & MCP Integration Settings",true);
+foldMcp=EditorGUILayout.Foldout(foldMcp,"Integration & MCP Settings",true);
 if(foldMcp){
 EditorGUILayout.BeginVertical("box");
-string mcpScript=Path.Combine(Application.dataPath,"Shader Helper/shader_tools_mcp.py").Replace("\\","/");
+string mcpScript=Path.Combine(Application.dataPath,"Shader Helper/Settings/shader_tools_mcp.py").Replace("\\","/");
 string stateFile=Path.Combine(outDir,"ShaderTools_State.json").Replace("\\","/");
 string mcpJson=$"{{\n  \"mcpServers\": {{\n    \"keegans-shader-tools\": {{\n      \"command\": \"python\",\n      \"args\": [\"{mcpScript}\"]\n    }}\n  }}\n}}";
 EditorGUILayout.LabelField("MCP Server Script:",mcpScript,EditorStyles.miniLabel);
 EditorGUILayout.LabelField("AI State JSON:",File.Exists(stateFile)?"Synced & Ready":"Not Exported Yet (Click Export Logs)",EditorStyles.miniLabel);
 EditorGUILayout.BeginHorizontal();
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);
-GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register All AI Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
+GUI.backgroundColor=new Color(0.95f,0.75f,0.3f);if(GUILayout.Button("Auto-Register Clients",GUILayout.Height(25))){status=ShaderAIStateExporter.RegisterAllProviders();EditorUtility.DisplayDialog("AI Auto-Registration Complete",status,"OK");}
 GUI.backgroundColor=new Color(0.4f,0.75f,1f);if(GUILayout.Button("Copy MCP Config JSON",GUILayout.Height(25))){EditorGUIUtility.systemCopyBuffer=mcpJson;status="Copied MCP Server JSON config to clipboard!";}
 GUI.backgroundColor=new Color(0.35f,0.85f,0.45f);
-if(GUILayout.Button("Build AI Settings",GUILayout.Height(25),GUILayout.Width(115))){
-string setDir=Path.Combine(Application.dataPath,"Shader Helper/AI_Settings");Directory.CreateDirectory(setDir);
+if(GUILayout.Button("Build Settings",GUILayout.Height(25),GUILayout.Width(115))){
+string setDir=Path.Combine(Application.dataPath,"Shader Helper/Settings");Directory.CreateDirectory(setDir);
 string baseDir=Path.Combine(Application.dataPath,"Shader Helper").Replace("\\","/");
 string outB=Path.Combine(setDir,"keegans-shader-tools.mcpb");
 string tmp=Path.Combine(Path.GetTempPath(),"mcpb_unity");if(Directory.Exists(tmp))Directory.Delete(tmp,true);Directory.CreateDirectory(tmp);
@@ -159,10 +159,10 @@ string agBody=File.Exists(agPath)?File.ReadAllText(agPath):"";
 File.WriteAllText(Path.Combine(setDir,"SKILL.md"),$"---\nname: keegans-shader-tools\ndescription: Inspect Unity Poiyomi, lilToon, and Hibiki shader diagnostics, VRAM, and cross-shader namespace mappings.\n---\n\n{agBody}");
 if(File.Exists(outB))File.Delete(outB);System.IO.Compression.ZipFile.CreateFromDirectory(tmp,outB);
 AssetDatabase.Refresh();
-var obj=AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Shader Helper/AI_Settings");if(obj)EditorGUIUtility.PingObject(obj);
-status="Assembled AI_Settings/ (keegans-shader-tools.mcpb + mcp_config.json)!";
+var obj=AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Shader Helper/Settings");if(obj)EditorGUIUtility.PingObject(obj);
+status="Assembled Settings/ (keegans-shader-tools.mcpb + mcp_config.json)!";
 }
-if(GUILayout.Button("Test AI Tunnel",GUILayout.Height(25),GUILayout.Width(115))){
+if(GUILayout.Button("Test Tunnel",GUILayout.Height(25),GUILayout.Width(115))){
 var l=mats.Where(m=>m).Distinct().ToList();
 string sf=ShaderAIStateExporter.WriteState(l,outDir);
 bool pyOk=File.Exists(mcpScript)&&File.Exists(sf);
@@ -697,6 +697,7 @@ return $"{tx.name} ({tx.width}x{tx.height}, {cs}, UV:{uv}{ch}{st}){pStr}";
 string Val(Material m,string n,ShaderPropertyType t)=>t==ShaderPropertyType.Texture?TexDetails(m,n):t==ShaderPropertyType.Color?$"{m.GetColor(n).ToString("F3")} (Hex:#{ColorUtility.ToHtmlStringRGBA(m.GetColor(n))})":t==ShaderPropertyType.Vector?m.GetVector(n).ToString("F3"):t==ShaderPropertyType.Int?m.GetInt(n).ToString():m.GetFloat(n).ToString("F4");
 string Clean(string s)=>string.Join("_",s.Split(Path.GetInvalidFileNameChars())).Replace('/','_');
 }
+
 
 
 

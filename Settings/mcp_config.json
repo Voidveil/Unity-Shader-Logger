@@ -1,0 +1,8 @@
+﻿{
+  "mcpServers": {
+    "keegans-shader-tools": {
+      "command": "python",
+      "args": ["W:/Unity/HibikiAvatarTesting/Assets/Shader Helper/Settings/shader_tools_mcp.py"]
+    }
+  }
+}

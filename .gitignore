@@ -1,3 +1,7 @@
-﻿Editor/ShaderLogs/
+﻿Editor/ShaderLogs/*.txt
+Editor/ShaderLogs/*.csv
+Editor/ShaderLogs/*.json
+Editor/ShaderLogs/*.log
+Editor/ShaderLogs/*.meta
 ShaderLogs_Offline/
 *.log
