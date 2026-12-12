@@ -1,0 +1,67 @@
+{
+  "Items": [
+    {
+      "Category": "Shading",
+      "Label": "Shadow Color",
+      "Poiyomi": "",
+      "LilToon": "_ShadowColor",
+      "Hibiki": "_ShadeColor"
+    },
+    {
+      "Category": "Shading",
+      "Label": "Shade Border",
+      "Poiyomi": "",
+      "LilToon": "_ShadowBorder",
+      "Hibiki": "_ShadeBorder"
+    },
+    {
+      "Category": "Shading",
+      "Label": "Shade Softness",
+      "Poiyomi": "",
+      "LilToon": "_ShadowBlur",
+      "Hibiki": "_ShadeSoftness"
+    },
+    {
+      "Category": "Lighting",
+      "Label": "Monochrome Light",
+      "Poiyomi": "",
+      "LilToon": "_MonochromeLighting",
+      "Hibiki": "_LightMonochrome"
+    },
+    {
+      "Category": "Rim",
+      "Label": "Rim 1 Softness",
+      "Poiyomi": "",
+      "LilToon": "_RimBlur",
+      "Hibiki": "_Rim1Softness"
+    },
+    {
+      "Category": "Normals",
+      "Label": "Detail Normal Map",
+      "Poiyomi": "",
+      "LilToon": "_Bump2ndMap",
+      "Hibiki": "_DetailNormalMap"
+    },
+    {
+      "Category": "Normals",
+      "Label": "Detail Normal Strength",
+      "Poiyomi": "",
+      "LilToon": "_Bump2ndScale",
+      "Hibiki": "_DetailNormalScale"
+    },
+    {
+      "Category": "Normals",
+      "Label": "Detail Normal Mask",
+      "Poiyomi": "",
+      "LilToon": "_Bump2ndScaleMask",
+      "Hibiki": "_DetailNormalTex"
+    },
+    {
+      "Category": "MatCap",
+      "Label": "MatCap 1 Surface Color Mix",
+      "Poiyomi": "",
+      "LilToon": "_MatCapMainStrength",
+      "Hibiki": "_Matcap1SurfaceColor"
+    }
+  ]
+}

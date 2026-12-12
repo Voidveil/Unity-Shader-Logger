@@ -1,0 +1,8 @@
+{
+  "changes": [
+    { "property": "_EmissionOn", "value": "0" },
+    { "property": "_LightMonochrome", "value": "0.5" },
+    { "property": "_ShadeColor", "value": "1,1,1,1" },
+    { "property": "_OutlineColor", "value": "0.55,0.3,0.28,1" }
+  ]
+}
