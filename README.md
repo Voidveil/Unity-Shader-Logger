@@ -62,3 +62,9 @@ Assets/Shader Helper/
     ├── SKILL.md
     └── RULESET_AND_ARCHITECTURE.md
 ```
+
+
+
+
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/voidveil-unity-shader-logger-k6ymv6?v=e8ffeeac9c848250a18e75ba687e4707)](https://m8ven.ai/mcp/voidveil-unity-shader-logger-k6ymv6?s=readme)
